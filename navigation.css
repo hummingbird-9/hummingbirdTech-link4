@@ -38,7 +38,6 @@ body.theme-normal #siteHeader .site-header-actions a.site-tab {
     color .2s ease,
     box-shadow .2s ease,
     opacity .2s ease !important;
-  will-change:transform;
 }
 body.theme-normal #siteHeader .site-header-actions a.site-tab:hover,
 body.theme-normal #siteHeader .site-header-actions a.site-settings-tab[aria-expanded="true"] {

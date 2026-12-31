@@ -3261,7 +3261,7 @@
         swarm.pointerMoved = true;
       }
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('#siteHeader, .site-header')) return;
+      if (target?.closest('#siteHeader, .site-header, #slowDevicePrompt')) return;
       const s = snowman;
       if (snowmanActive() && s.hideMode === 'none') {
         const halfW = Math.max(38, snowmanPpu * 0.3);

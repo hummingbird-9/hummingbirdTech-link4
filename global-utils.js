@@ -10,7 +10,8 @@
   const DEFAULT_FAVICON = 'img/humming.png?v=20261222-favicon-pixel-bird-v3';
   const SITE_APPEARANCE_RUNTIME_KEY = 'hummingbird_site_appearance_runtime_v1';
   const SITE_APPEARANCE_CHANNEL_NAME = 'hummingbird-site-appearance-v1';
-  const RUNTIME_VERSION = '20261225-winter-v9';
+  const SLOW_DEVICE_PROMPT_KEY = 'hummingbird_slow_device_prompt_v1';
+  const RUNTIME_VERSION = '20261231-perf-v2';
   const BACKGROUND_IMAGE_DB_NAME = 'hummingbird-site-background-image-v1';
   const BACKGROUND_IMAGE_STORE_NAME = 'images';
   let siteAppearanceChannel = null;
@@ -871,6 +872,45 @@
     applySettings();
   });
 
+  function isReallySlowDevice() {
+    const cores = Number(navigator.hardwareConcurrency);
+    const memory = Number(navigator.deviceMemory);
+    const oneCore = Number.isFinite(cores) && cores > 0 && cores <= 1;
+    const lowMemory = Number.isFinite(memory) && memory > 0 && memory <= 2;
+    return oneCore || lowMemory;
+  }
+
+  function maybeShowSlowDevicePrompt() {
+    if (!isReallySlowDevice() || settings.lightweight) return;
+    try {
+      if (localStorage.getItem(SLOW_DEVICE_PROMPT_KEY)) return;
+    } catch (_) {}
+    if (document.getElementById('slowDevicePrompt')) return;
+    const prompt = document.createElement('div');
+    prompt.id = 'slowDevicePrompt';
+    prompt.className = 'slow-device-prompt';
+    prompt.setAttribute('role', 'dialog');
+    prompt.setAttribute('aria-label', 'Lightweight mode suggestion');
+    prompt.innerHTML = '<p>Your device is really slow. Enable lightweight mode?</p>'
+      + '<div class="slow-device-prompt-actions">'
+      + '<button type="button" id="slowDeviceDismiss">No thanks</button>'
+      + '<button type="button" id="slowDeviceEnable">Enable</button>'
+      + '</div>';
+    document.body.appendChild(prompt);
+    prompt.querySelector('#slowDeviceDismiss').addEventListener('click', () => {
+      try { localStorage.setItem(SLOW_DEVICE_PROMPT_KEY, 'dismissed'); } catch (_) {}
+      prompt.remove();
+    });
+    prompt.querySelector('#slowDeviceEnable').addEventListener('click', () => {
+      settings.lightweight = true;
+      try { localStorage.setItem(SLOW_DEVICE_PROMPT_KEY, 'enabled'); } catch (_) {}
+      saveSettings();
+      applySettings();
+      syncSettingsControls();
+      prompt.remove();
+    });
+  }
+
   function initialize() {
     clearLegacyAccountData();
     clearHardRefreshMarker();
@@ -904,6 +944,7 @@
     bindHomeLogoRefresh();
     injectContextMenu();
     bindGlobalKeys();
+    window.setTimeout(maybeShowSlowDevicePrompt, 1000);
   }
 
   function clearHardRefreshMarker() {
@@ -1076,7 +1117,10 @@
         body.style.setProperty('--solid-page-background', SOLID_BACKGROUND_COLORS[settings.background]);
       } else if (settings.background === 'custom') body.classList.add('custom-background');
     }
-    if (settings.lightweight) body.classList.add('lightweight-mode');
+    if (settings.lightweight) {
+      body.classList.add('lightweight-mode');
+      document.getElementById('slowDevicePrompt')?.remove();
+    }
     if (surfaceStyle !== 'glass') body.classList.add('no-glass');
     if (settings.reducedMotion) body.classList.add('reduced-motion');
     if (settings.compactCards) body.classList.add('compact-cards');
@@ -1678,6 +1722,7 @@
     document.getElementById('settingsSearch').addEventListener('input', event => filterSettingsSections(event.target.value));
     document.getElementById('settingsReset').addEventListener('click', () => {
       settings = { ...DEFAULTS, eventStates: {}, pastAccentColors: [] };
+      try { localStorage.removeItem(SLOW_DEVICE_PROMPT_KEY); } catch (_) {}
       if (customBackgroundImage) URL.revokeObjectURL(customBackgroundImage);
       customBackgroundImage = '';
       customBackgroundImageIsLight = false;

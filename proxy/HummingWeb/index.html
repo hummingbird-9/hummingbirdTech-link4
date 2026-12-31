@@ -12,6 +12,7 @@
     --text: #202124;
     --muted: #5f6368;
     --line: #dadce0;
+    --chrome-outline: #dadce0;
     --curve: 12px;
   }
   * { box-sizing: border-box; }
@@ -125,8 +126,11 @@
   .tab.active {
     z-index: 1;
     height: 36px;
+    margin-bottom: -1px;
     background: #fff;
     color: #202124;
+    box-shadow: 0 0 0 1px var(--chrome-outline);
+    clip-path: inset(-2px calc(var(--curve) * -1) 0 calc(var(--curve) * -1));
   }
   .tab-preview {
     position: fixed;
@@ -175,11 +179,11 @@
   }
   .tab.active::before {
     left: calc(var(--curve) * -1);
-    background: radial-gradient(circle at 0 0, transparent var(--curve), #fff calc(var(--curve) + .5px));
+    background: radial-gradient(circle at 0 0, transparent calc(var(--curve) - 1px), var(--chrome-outline) calc(var(--curve) - 1px), var(--chrome-outline) var(--curve), #fff calc(var(--curve) + .5px));
   }
   .tab.active::after {
     right: calc(var(--curve) * -1);
-    background: radial-gradient(circle at var(--curve) 0, transparent var(--curve), #fff calc(var(--curve) + .5px));
+    background: radial-gradient(circle at var(--curve) 0, transparent calc(var(--curve) - 1px), var(--chrome-outline) calc(var(--curve) - 1px), var(--chrome-outline) var(--curve), #fff calc(var(--curve) + .5px));
   }
   .favicon { display: grid; flex: 0 0 18px; place-items: center; width: 18px; height: 18px; margin: 0 10px 0 12px; overflow: hidden; }
   .favicon img { display: block; width: 18px; height: 18px; object-fit: contain; }
@@ -246,6 +250,7 @@
     align-items: center;
     gap: 8px;
     padding: 0 12px;
+    border-top: 1px solid var(--chrome-outline);
     background: #fff;
   }
   .icon-button { width: 36px; height: 36px; border-radius: 9px; }
@@ -508,7 +513,7 @@
   body[data-appearance="dark"] .proxy-field select { background: #2b2e31; }
   body[data-appearance="dark"] .proxy-drawer-close:hover, body[data-appearance="dark"] .proxy-action-btn, body[data-appearance="dark"] .proxy-engine-status { background: #2b2e31; color: #e8eaed; }
   body[data-appearance="dark"] .proxy-action-btn:hover { background: #3a3e42; }
-  body[data-appearance] { --chrome-bg:#ffffff; --panel-bg:#ffffff; --field-bg:#ffffff; --hover-bg:#f1f3f4; --soft-bg:#edf2fa; --accent-color:#397a45; }
+  body[data-appearance] { --chrome-bg:#ffffff; --panel-bg:#ffffff; --field-bg:#ffffff; --hover-bg:#f1f3f4; --soft-bg:#edf2fa; --accent-color:#397a45; --chrome-outline:color-mix(in srgb, var(--line) 72%, var(--accent-color) 28%); }
   body[data-appearance="light"] { color-scheme: light; --text:#202124; --muted:#5f6368; --line:#dadce0; --strip:#e3e3e3; --tab-hover:#d5d5d5; }
   body[data-appearance="dark"] { color-scheme: dark; --text:#e8eaed; --muted:#bdc1c6; --line:#50555a; --strip:#303438; --tab-hover:#454a4f; --chrome-bg:#202124; --panel-bg:#202124; --field-bg:#35383b; --hover-bg:#454a4f; --soft-bg:#2f4a6b; --accent-color:#9be3a8; }
   body[data-color="slate"][data-appearance="light"] { --strip:#e3e3e3; --tab-hover:#d5d5d5; --chrome-bg:#ffffff; --panel-bg:#ffffff; --field-bg:#ffffff; --hover-bg:#f1f3f4; --soft-bg:#edf2fa; --accent-color:#397a45; --text:#202124; --muted:#5f6368; --line:#dadce0; }
@@ -533,8 +538,8 @@
   body[data-color="amber"][data-appearance="dark"] { --strip:#35301d; --tab-hover:#473f29; --chrome-bg:#262215; --panel-bg:#2f2a1b; --field-bg:#393320; --hover-bg:#473f29; --soft-bg:#473d22; --accent-color:#e8c05a; --text:#faf3db; --muted:#d0c39e; --line:#5c5434; }
   body[data-appearance="dark"] .toolbar, body[data-appearance="dark"] .bookmarks-bar, body[data-appearance="dark"] .viewport, body[data-appearance="dark"] .tab.active, body[data-appearance="dark"] .suggestions, body[data-appearance="dark"] .dialog, body[data-appearance="dark"] .tab-preview { background: #202124; color: #e8eaed; }
   body[data-appearance="dark"] .tab { color: #e8eaed; }
-  body[data-appearance="dark"] .tab.active::before { background: radial-gradient(circle at 0 0, transparent var(--curve), #202124 calc(var(--curve) + .5px)); }
-  body[data-appearance="dark"] .tab.active::after { background: radial-gradient(circle at var(--curve) 0, transparent var(--curve), #202124 calc(var(--curve) + .5px)); }
+  body[data-appearance="dark"] .tab.active::before { background: radial-gradient(circle at 0 0, transparent calc(var(--curve) - 1px), var(--chrome-outline) calc(var(--curve) - 1px), var(--chrome-outline) var(--curve), #202124 calc(var(--curve) + .5px)); }
+  body[data-appearance="dark"] .tab.active::after { background: radial-gradient(circle at var(--curve) 0, transparent calc(var(--curve) - 1px), var(--chrome-outline) calc(var(--curve) - 1px), var(--chrome-outline) var(--curve), #202124 calc(var(--curve) + .5px)); }
   body[data-appearance="dark"] .icon-button, body[data-appearance="dark"] .tab-menu, body[data-appearance="dark"] .new-tab, body[data-appearance="dark"] .tab-close, body[data-appearance="dark"] .ntp-header a, body[data-appearance="dark"] .shortcut, body[data-appearance="dark"] .page-preview, body[data-appearance="dark"] .tab-preview-title { color: #e8eaed; }
   body[data-appearance="dark"] .omnibox, body[data-appearance="dark"] .ntp-search-box, body[data-appearance="dark"] .dialog input, body[data-appearance="dark"] .dialog select { background: #35383b; color: #e8eaed; }
   body[data-appearance="dark"] input, body[data-appearance="dark"] .suggestion { color: #e8eaed; }
@@ -583,8 +588,8 @@
   body[data-appearance] .toolbar, body[data-appearance] .bookmarks-bar, body[data-appearance] .viewport, body[data-appearance] .tab.active, body[data-appearance] .suggestions, body[data-appearance] .dialog, body[data-appearance] .tab-preview { background-color: var(--chrome-bg); color: var(--text); }
   body[data-appearance] .tab.active { background: var(--chrome-bg); color: var(--text); }
   body[data-appearance] .tab { color: var(--text); }
-  body[data-appearance] .tab.active::before { background: radial-gradient(circle at 0 0, transparent var(--curve), var(--chrome-bg) calc(var(--curve) + .5px)); }
-  body[data-appearance] .tab.active::after { background: radial-gradient(circle at var(--curve) 0, transparent var(--curve), var(--chrome-bg) calc(var(--curve) + .5px)); }
+  body[data-appearance] .tab.active::before { background: radial-gradient(circle at 0 0, transparent calc(var(--curve) - 1px), var(--chrome-outline) calc(var(--curve) - 1px), var(--chrome-outline) var(--curve), var(--chrome-bg) calc(var(--curve) + .5px)); }
+  body[data-appearance] .tab.active::after { background: radial-gradient(circle at var(--curve) 0, transparent calc(var(--curve) - 1px), var(--chrome-outline) calc(var(--curve) - 1px), var(--chrome-outline) var(--curve), var(--chrome-bg) calc(var(--curve) + .5px)); }
   body[data-appearance] .suggestions, body[data-appearance] .dialog, body[data-appearance] .tab-preview, body[data-appearance] .humming-panel, body[data-appearance] .proxy-drawer, body[data-appearance] .tab-picker, body[data-appearance] .more-menu, body[data-appearance] .ntp-attachment { background: var(--panel-bg); color: var(--text); border-color: var(--line); }
   body[data-appearance] .omnibox, body[data-appearance] .ntp-search-box, body[data-appearance] .dialog input, body[data-appearance] .dialog select, body[data-appearance] .tab-picker-search, body[data-appearance] .proxy-field select, body[data-appearance] .proxy-field input, body[data-appearance] .humming-panel input { background: var(--field-bg); color: var(--text); border-color: var(--line); }
   body[data-appearance] input, body[data-appearance] .suggestion, body[data-appearance] .shortcut, body[data-appearance] .page-preview, body[data-appearance] .icon-button, body[data-appearance] .tab-menu, body[data-appearance] .new-tab, body[data-appearance] .tab-close, body[data-appearance] .ntp-header a, body[data-appearance] .tab-preview-title, body[data-appearance] .theme-option { color: var(--text); }
@@ -2442,6 +2447,55 @@
   function normalizeColor(color) {
     return HUMING_COLORS[color] ? color : 'slate';
   }
+  function readHostBackground() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.location.origin === location.origin) {
+        const live = getComputedStyle(window.parent.document.body).getPropertyValue('--liquid-base').trim();
+        if (/^#[0-9a-f]{6}$/i.test(live)) return live;
+      }
+    } catch {}
+    try {
+      const stored = JSON.parse(localStorage.getItem('hummingbird_site_appearance_runtime_v1') || 'null');
+      const value = stored && typeof stored.baseColor === 'string' ? stored.baseColor.trim() : '';
+      if (/^#[0-9a-f]{6}$/i.test(value)) return value;
+    } catch {}
+    return '';
+  }
+  function hexRgb(value) {
+    if (!/^#[0-9a-f]{6}$/i.test(value || '')) return null;
+    return [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16));
+  }
+  function backgroundLuminance(value) {
+    const rgb = hexRgb(value);
+    if (!rgb) return 0;
+    const linear = rgb.map(channel => {
+      const v = channel / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  }
+  function matchColorToBackground() {
+    const background = hexRgb(readHostBackground());
+    if (!background) return 'slate';
+    const appearance = document.body.dataset.appearance === 'dark' ? 'dark' : 'light';
+    let best = 'slate';
+    let bestDistance = Infinity;
+    Object.entries(HUMING_COLORS).forEach(([id, palette]) => {
+      const sample = hexRgb(palette[appearance].swatch);
+      if (!sample) return;
+      const distance = sample.reduce((total, channel, index) => total + (channel - background[index]) ** 2, 0);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = id;
+      }
+    });
+    return best;
+  }
+  function autoAppearanceForBackground() {
+    const background = readHostBackground();
+    if (!background) return 'light';
+    return backgroundLuminance(background) < 0.18 ? 'dark' : 'light';
+  }
   function applyAppearance(appearance) {
     const next = normalizeAppearance(appearance);
     document.body.dataset.appearance = next;
@@ -2461,13 +2515,29 @@
     applyAppearance(hostTheme);
   }
   (() => {
-    const savedTheme = readSaved('mockTheme', 'light');
+    const savedTheme = readSaved('mockTheme', '');
     const legacyColor = ['blue', 'rose'].includes(savedTheme) ? savedTheme : '';
     const savedAppearance = readSaved('mockAppearance', '');
     const savedColor = readSaved('mockColor', '');
-    applyAppearance(savedAppearance || savedTheme);
-    applyColor(savedColor || legacyColor || 'slate');
+    applyAppearance(savedAppearance || savedTheme || autoAppearanceForBackground());
+    applyColor(savedColor || legacyColor || matchColorToBackground());
   })();
+  function syncAutoChrome() {
+    if (!readSaved('mockColor', '') && !['blue', 'rose'].includes(readSaved('mockTheme', ''))) {
+      applyColor(matchColorToBackground());
+    }
+    if (!readSaved('mockAppearance', '') && !readSaved('mockTheme', '') && !hostTheme) {
+      applyAppearance(autoAppearanceForBackground());
+    }
+  }
+  window.addEventListener('storage', event => {
+    if (!event.key || ['hummingbird_site_preferences_v1', 'hummingbird_site_appearance_runtime_v1', 'hummingbird-site-settings-v2'].includes(event.key)) syncAutoChrome();
+  });
+  window.addEventListener('focus', syncAutoChrome);
+  try {
+    const appearanceChannel = new BroadcastChannel('hummingbird-site-appearance-v1');
+    appearanceChannel.addEventListener('message', syncAutoChrome);
+  } catch {}
   appearanceButtons.forEach(button => button.addEventListener('click', () => {
     applyAppearance(button.dataset.appearance);
     saveData('mockAppearanceChosen', true);

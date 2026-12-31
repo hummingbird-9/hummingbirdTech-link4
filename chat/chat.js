@@ -2519,6 +2519,12 @@
 			handleVoiceMessage(data);
 			return;
 		}
+		if (data.type === 'room_deleted') {
+			showNote('This server was deleted.', true);
+			if (currentRoom.kind === 'server') switchRoom(publicHomeRoom());
+			refreshState({ silent: true });
+			return;
+		}
 		if (isVoiceRoom()) {
 			if (data.type === 'error' && typeof data.error === 'string') showNote(data.error, true);
 			return;
@@ -3087,6 +3093,18 @@
 		if (currentRoom.kind === 'public' && !findPublicChannel(currentRoom.channelId)) {
 			switchRoom(publicHomeRoom());
 			return;
+		}
+		if (currentRoom.kind === 'server') {
+			const liveServer = findServer(currentRoom.serverId);
+			if (!liveServer) {
+				switchRoom(publicHomeRoom());
+				return;
+			}
+			const liveChannel = serverChannelsOf(liveServer).find(channel => channel.id === currentRoom.channelId);
+			if (!liveChannel) {
+				switchRoom(serverRoom(liveServer, serverChannelsOf(liveServer)[0]));
+				return;
+			}
 		}
 		if (currentRoom.kind === 'public') currentRoom = makePublicRoom(currentRoom.channelId);
 		renderSidebar();
@@ -4221,6 +4239,12 @@
 			cancel.type = 'button';
 			cancel.addEventListener('click', closePanel);
 			const actions = el('div', 'chat-panel-actions');
+			if (editing && serverIsOwner(findServer(server.id) || server)) {
+				const deleteServerBtn = el('button', 'chat-channel-delete-btn', 'Delete server');
+				deleteServerBtn.type = 'button';
+				deleteServerBtn.addEventListener('click', () => openServerDeleteModal(findServer(server.id) || server));
+				actions.append(deleteServerBtn);
+			}
 			actions.append(submit, cancel);
 			formEl.append(actions);
 			body.append(formEl);
@@ -4975,6 +4999,76 @@
 				}
 			});
 			body.append(formEl);
+		});
+	}
+
+	function openServerDeleteModal(server) {
+		if (!me || !server) return;
+		if (!serverIsOwner(server)) {
+			showNote('Only the server owner can delete this server.', true);
+			return;
+		}
+		openModal('Delete server', '', modalBody => {
+			const wrap = el('div', 'chat-modal-stack');
+			wrap.append(el('p', 'chat-modal-text', 'Delete ' + server.name + '? This will permanently delete the server, all channels, and all messages. This action cannot be undone.'));
+			const field = el('label', 'chat-modal-field');
+			field.append(el('span', '', 'Type ' + server.name + ' to confirm'));
+			const input = el('input');
+			input.type = 'text';
+			input.autocomplete = 'off';
+			input.spellcheck = false;
+			input.placeholder = server.name;
+			field.append(input);
+			const hint = el('p', 'chat-modal-hint', 'Server names are case-sensitive.');
+			const errorEl = el('p', 'chat-auth-error');
+			errorEl.hidden = true;
+			errorEl.setAttribute('role', 'alert');
+			const actions = el('div', 'chat-modal-actions');
+			const cancel = el('button', 'chat-mini-btn', 'Cancel');
+			cancel.type = 'button';
+			cancel.addEventListener('click', closeModal);
+			const del = el('button', 'chat-primary-btn is-danger', 'Delete server');
+			del.type = 'button';
+			const sync = () => {
+				del.disabled = input.disabled || input.value.trim() !== server.name;
+			};
+			input.addEventListener('input', sync);
+			sync();
+			del.addEventListener('click', async () => {
+				if (input.value.trim() !== server.name) return;
+				del.disabled = true;
+				cancel.disabled = true;
+				input.disabled = true;
+				errorEl.hidden = true;
+				const oldLabel = del.textContent;
+				del.textContent = 'Deleting…';
+				try {
+					await api('/servers/delete', { method: 'POST', body: { serverId: server.id, confirmName: input.value.trim() } });
+					closeModal();
+					chatState.servers = chatState.servers.filter(item => item.id !== server.id);
+					if (currentRoom.kind === 'server' && currentRoom.serverId === server.id) {
+						switchRoom(publicHomeRoom());
+					} else {
+						closePanel();
+						renderSidebar();
+						refreshRoomHeader();
+					}
+					await refreshState({ silent: true });
+					showNote('Server deleted.');
+				} catch (error) {
+					del.disabled = false;
+					cancel.disabled = false;
+					input.disabled = false;
+					del.textContent = oldLabel;
+					errorEl.textContent = error && error.message ? error.message : 'Could not delete the server. Try again.';
+					errorEl.hidden = false;
+					sync();
+				}
+			});
+			actions.append(cancel, del);
+			wrap.append(field, hint, errorEl, actions);
+			modalBody.append(wrap);
+			window.setTimeout(() => input.focus(), 0);
 		});
 	}
 
