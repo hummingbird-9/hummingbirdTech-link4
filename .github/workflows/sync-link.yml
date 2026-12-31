@@ -1,0 +1,103 @@
+name: Sync from hummingbird-9.github.io
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  repository_dispatch:
+    types:
+      - upstream-push
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-link.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-link
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          source_sha=$(git ls-remote https://github.com/hummingbird-9/hummingbird-9.github.io.git refs/heads/main | cut -f1)
+          last=$(curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$TARGET_REPO/commits/main")
+          last_message=$(printf '%s' "$last" | jq -r '.commit.message')
+          last_date=$(printf '%s' "$last" | jq -r '.commit.committer.date')
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+          if printf '%s\n' "$last_message" | grep -Fq "source: $source_sha"; then
+            echo "sync=false" >> "$GITHUB_OUTPUT"
+            echo "Already synced $source_sha"
+          else
+            echo "sync=true" >> "$GITHUB_OUTPUT"
+            echo "Need to sync $source_sha"
+          fi
+          age=$(( $(date +%s) - $(date -d "$last_date" +%s) ))
+          if [ "$age" -gt $((40 * 24 * 60 * 60)) ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout link repo
+        if: steps.check.outputs.sync == 'true' || steps.check.outputs.stale == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Sync files from main repo
+        if: steps.check.outputs.sync == 'true'
+        env:
+          SOURCE_SHA: ${{ steps.check.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add source https://github.com/hummingbird-9/hummingbird-9.github.io.git
+          git fetch --depth=1 source main
+          mkdir -p ../source-site
+          git archive FETCH_HEAD | tar -x -C ../source-site
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'CNAME' ! -name '.github' -exec rm -rf {} +
+          tar -C ../source-site --exclude='./CNAME' --exclude='./.github' -cf - . | tar -xf - -C .
+          test -f CNAME
+          test -d .github/workflows
+          git add -A
+          if git diff --cached --quiet; then
+            git commit --allow-empty -m "sync from hummingbird-9.github.io (source: $SOURCE_SHA)"
+          else
+            git commit -m "sync from hummingbird-9.github.io (source: $SOURCE_SHA)"
+          fi
+          git push origin main
+
+      - name: Keep sync schedule active
+        if: steps.check.outputs.sync != 'true' && steps.check.outputs.stale == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ steps.check.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          wf="${GITHUB_WORKFLOW_REF%%@*}"
+          wf="${wf##*/}"
+          curl -fsSL -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$TARGET_REPO/actions/workflows/$wf/enable" > /dev/null || true
+          git commit --allow-empty -m "keep sync schedule active (source: $SOURCE_SHA)"
+          git push origin main
