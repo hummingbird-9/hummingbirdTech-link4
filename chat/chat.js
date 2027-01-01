@@ -3611,7 +3611,109 @@
 
 			buildNotificationsSection(body);
 
-			const accountSection = addPanelSection(body, 'Account', 'Usernames are unique and cannot be changed.');
+			const usernameSection = addPanelSection(body, 'Change username', 'Usernames are unique. Use 3 to 20 letters, numbers, hyphens, or underscores.');
+			const usernameForm = el('form', 'chat-panel-form');
+			const usernameInput = el('input');
+			usernameInput.type = 'text';
+			usernameInput.maxLength = 20;
+			usernameInput.placeholder = 'New username';
+			usernameInput.autocomplete = 'username';
+			usernameInput.spellcheck = false;
+			usernameInput.required = true;
+			const usernameSubmit = el('button', 'chat-panel-submit', 'Change username');
+			usernameSubmit.type = 'submit';
+			usernameForm.append(panelField('New username', usernameInput), usernameSubmit);
+			usernameForm.addEventListener('submit', async event => {
+				event.preventDefault();
+				const nextName = usernameInput.value.trim();
+				if (!nextName) {
+					error = 'Enter a new username.';
+					notice = '';
+					refreshPanel();
+					return;
+				}
+				usernameSubmit.disabled = true;
+				usernameSubmit.textContent = 'Saving…';
+				try {
+					await api('/account/username', { method: 'POST', body: { username: nextName } });
+					applyState(await api('/state'));
+					if (loaded) renderHistory(messages);
+					reconnectSocket();
+					notice = 'Username changed to ' + me.username + '.';
+					error = '';
+				} catch (err) {
+					error = err.message || 'Could not change your username.';
+					notice = '';
+				}
+				refreshPanel();
+			});
+			usernameSection.append(usernameForm);
+
+			const passwordSection = addPanelSection(body, 'Change password', 'Enter your current password, then pick a new one with at least 8 characters.');
+			const passwordForm = el('form', 'chat-panel-form');
+			const currentInput = el('input');
+			currentInput.type = 'password';
+			currentInput.maxLength = 128;
+			currentInput.autocomplete = 'current-password';
+			currentInput.required = true;
+			const newInput = el('input');
+			newInput.type = 'password';
+			newInput.maxLength = 128;
+			newInput.autocomplete = 'new-password';
+			newInput.required = true;
+			const confirmInput = el('input');
+			confirmInput.type = 'password';
+			confirmInput.maxLength = 128;
+			confirmInput.autocomplete = 'new-password';
+			confirmInput.required = true;
+			const passwordSubmit = el('button', 'chat-panel-submit', 'Change password');
+			passwordSubmit.type = 'submit';
+			passwordForm.append(
+				panelField('Current password', currentInput),
+				panelField('New password', newInput),
+				panelField('Confirm new password', confirmInput),
+				passwordSubmit
+			);
+			passwordForm.addEventListener('submit', async event => {
+				event.preventDefault();
+				const currentPassword = currentInput.value;
+				const newPassword = newInput.value;
+				if (!currentPassword || !newPassword) {
+					error = 'Enter your current password and a new password.';
+					notice = '';
+					refreshPanel();
+					return;
+				}
+				if (newPassword !== confirmInput.value) {
+					error = 'The new passwords do not match.';
+					notice = '';
+					refreshPanel();
+					return;
+				}
+				if (newPassword.length < 8) {
+					error = 'Use at least 8 characters for the password.';
+					notice = '';
+					refreshPanel();
+					return;
+				}
+				passwordSubmit.disabled = true;
+				passwordSubmit.textContent = 'Saving…';
+				try {
+					await api('/account/password', {
+						method: 'POST',
+						body: { currentPassword, newPassword }
+					});
+					notice = 'Password changed.';
+					error = '';
+				} catch (err) {
+					error = err.message || 'Could not change your password.';
+					notice = '';
+				}
+				refreshPanel();
+			});
+			passwordSection.append(passwordForm);
+
+			const accountSection = addPanelSection(body, 'Account');
 			accountSection.append(el('p', 'chat-panel-section-text', 'Signed in as ' + me.username));
 			const logoutBtn = el('button', 'chat-mini-btn', 'Log out');
 			logoutBtn.type = 'button';

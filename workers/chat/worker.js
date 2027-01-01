@@ -1925,10 +1925,10 @@ export class ChatData {
 
 		const auth = await this.auth(request);
 		if (!auth) return errorResponse(401, "Please log in again.");
-		return this.routeAuthed(auth.user, url, path, method, body);
+		return this.routeAuthed(auth.user, url, path, method, body, auth.sessionKey);
 	}
 
-	async routeAuthed(user, url, path, method, body) {
+	async routeAuthed(user, url, path, method, body, keepSessionKey) {
 		const storage = this.ctx.storage;
 
 		if (method === "GET" && path === "/state") {
@@ -2107,6 +2107,80 @@ export class ChatData {
 			await storage.put("profile:" + user.id, profile);
 			this.broadcastListsChanged();
 			return jsonResponse({ ok: true, profile });
+		}
+
+		if (method === "POST" && path === "/account/username") {
+			const currentName = user.username;
+			const nextName = String(body.username ?? "").trim();
+			if (nextName === currentName) return errorResponse(400, "That is already your username.");
+			const problem = validateUsername(nextName);
+			if (problem) return errorResponse(400, problem);
+			if (isPublicModerator(currentName)) {
+				return errorResponse(403, `The ${PUBLIC_MOD_USERNAME} username cannot be changed.`);
+			}
+			if (isPublicModerator(nextName)) return errorResponse(409, "That username is reserved. Pick another one.");
+			const oldKey = "user:" + currentName.toLowerCase();
+			const newKey = "user:" + nextName.toLowerCase();
+			const record = await storage.get(oldKey);
+			if (!record || record.id !== user.id) return errorResponse(401, "Please log in again.");
+			if (oldKey !== newKey && (await storage.get(newKey))) return errorResponse(409, "That username is already taken.");
+			if (oldKey !== newKey && (await this.guestNameInUse(nextName))) return errorResponse(409, GUEST_SIGNUP_MESSAGE);
+			const entries = {};
+			const sessions = await storage.list({ prefix: "session:" });
+			for (const [key, session] of sessions) {
+				if (session && session.userId === user.id) entries[key] = { ...session, username: nextName };
+			}
+			const tickets = await storage.list({ prefix: "ticket:" });
+			for (const [key, ticket] of tickets) {
+				if (ticket && ticket.userId === user.id) entries[key] = { ...ticket, username: nextName };
+			}
+			const members = await storage.list({ prefix: "member:" });
+			for (const [key, member] of members) {
+				if (member && member.userId === user.id) entries[key] = { ...member, username: nextName };
+			}
+			const dms = await storage.list({ prefix: "userdm:" });
+			for (const [key, dm] of dms) {
+				if (dm && dm.partnerId === user.id) entries[key] = { ...dm, username: nextName };
+			}
+			const invites = await storage.list({ prefix: "invite:" });
+			for (const [key, invite] of invites) {
+				if (invite && String(invite.invitedBy || "").toLowerCase() === currentName.toLowerCase()) {
+					entries[key] = { ...invite, invitedBy: nextName };
+				}
+			}
+			entries[newKey] = { ...record, username: nextName };
+			await storage.put(entries);
+			if (oldKey !== newKey) await storage.delete(oldKey);
+			this.broadcastListsChanged();
+			return jsonResponse({ ok: true, user: { id: user.id, username: nextName } });
+		}
+
+		if (method === "POST" && path === "/account/password") {
+			const currentPassword = String(body.currentPassword ?? "");
+			const nextPassword = String(body.newPassword ?? "");
+			if (!currentPassword || !nextPassword) return errorResponse(400, "Enter your current password and a new password.");
+			const key = "user:" + user.username.toLowerCase();
+			const record = await storage.get(key);
+			if (!record || record.id !== user.id) return errorResponse(401, "Please log in again.");
+			const currentHash = await hashPassword(currentPassword, record.salt, record.iterations || PBKDF2_ITERATIONS);
+			if (currentHash !== record.hash) return errorResponse(401, "Your current password is wrong.");
+			if (nextPassword === currentPassword) return errorResponse(400, "Pick a new password that is different.");
+			const problem = validatePassword(nextPassword);
+			if (problem) return errorResponse(400, problem);
+			const salt = randomHex(16);
+			await storage.put(key, {
+				...record,
+				salt,
+				hash: await hashPassword(nextPassword, salt),
+				iterations: PBKDF2_ITERATIONS
+			});
+			const sessions = await storage.list({ prefix: "session:" });
+			const stale = [];
+			for (const [key, session] of sessions) {
+				if (session && session.userId === user.id && key !== keepSessionKey) stale.push(key);
+			}
+			if (stale.length) await storage.delete(stale);
+			return jsonResponse({ ok: true });
 		}
 
 		if (method === "POST" && path === "/uploads") {

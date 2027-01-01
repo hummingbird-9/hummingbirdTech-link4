@@ -126,11 +126,12 @@
   .tab.active {
     z-index: 1;
     height: 36px;
-    margin-bottom: -1px;
+    margin-bottom: -2px;
+    padding-bottom: 3px;
+    border: 1px solid var(--chrome-outline);
+    border-bottom: 0;
     background: #fff;
     color: #202124;
-    box-shadow: 0 0 0 1px var(--chrome-outline);
-    clip-path: inset(-2px calc(var(--curve) * -1) 0 calc(var(--curve) * -1));
   }
   .tab-preview {
     position: fixed;
@@ -173,7 +174,7 @@
     position: absolute;
     bottom: 0;
     width: var(--curve);
-    height: var(--curve);
+    height: calc(var(--curve) + 1px);
     pointer-events: none;
     content: "";
   }

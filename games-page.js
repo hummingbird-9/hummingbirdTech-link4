@@ -96,7 +96,9 @@
     let showRecentlyPlayedGames = loadShowRecentlyPlayedSetting();
     let activeSearchQuery = '';
     let restoredGameFromAddress = false;
-    let sortMode = 'az';
+    let sortMode = 'featured';
+    const FEATURED_GAME_ORDER = ["20 Minutes Till Dawn", "Portal", "Eaglercraft 1.12.2 u3", "Eaglercraft 26.2", "Eaglercraft 1.8.8 u53", "Undertale", "Deltarune", "Ace Combat 3", "Undertale Yellow", "Hollow Knight", "Hollow Knight Silksong", "Celeste", "Cuphead", "Pizza Tower", "Pizza Tower Scoutdigo", "Fears To Fathom", "Sally Face", "R.E.P.O", "Yume Nikki", "Endoparasitic", "God's Flesh", "Side Effects", "Little Runmo", "Arthur's Nightmare", "Bad Parenting 1", "Wounded Summer Baby", "Happy Sheepies", "Sandboxels", "People Playground", "World Box", "Getting Over It with Bennett Foddy", "Jelly Mario", "Sandtris", "Raft", "Supermarket 3D", "Minecraft 1.21.4", "GTA-San-Andreas", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Majora's Mask", "Super Metroid Redux", "Pokemon Emerald", "Castlevania Aria of Sorrow", "DOOM", "Super Smash Flash", "Super Smash Bros Remix", "Ultimate Mortal Kombat 3", "Street Fighter 3 - 3rd Strike", "Counter Strike 1.6", "Five Nights at Freddys Ultimate Custom Night", "FNAF", "FNAF 2", "Granny", "Slender", "Baldi's Basics", "Bloons TD 5", "Moto X3M", "Run 3", "Slope", "Drift Hunters", "Madalin Stunt Cars 2", "Madalin Stunt Cars 3", "ClusterTruck", "Tunnel Rush", "Stick War Legacy", "Happy Wheels", "Riddle School", "Hobo 1", "Fancy Pants Adventure", "Papa's Freezeria", "Fireboy and Watergirl 2", "Bad Ice Cream", "Gun Mayhem", "Rooftop Snipers", "Duck Life", "Retro Bowl", "Basket Random", "Basketball Stars", "Monkey Mart", "Doodle Jump", "Crossy Road", "BitLife", "Fruit Ninja", "Gorilla Tag", "Mr. Mine", "Idle Breakout", "Suika Game", "Stickman Hook", "Time Shooter", "Swords and Souls", "Three Goblets", "War The Knights", "Stickman Golf", "Evowars.io", "Growden.io", "Krillion", "Wordle", "Escape Road 2", "Age of War"];
+    const featuredRank = new Map(FEATURED_GAME_ORDER.map((folder, index) => [folder, index]));
     let activeGame = null;
     let activeHtml = 'index.html';
     let activeLoadToken = 0;
@@ -324,6 +326,11 @@
         !query || game.searchText.includes(query)
       );
       visibleGames.sort((a, b) => {
+        if (sortMode === 'featured') {
+          const aRank = featuredRank.has(a.folder) ? featuredRank.get(a.folder) : Infinity;
+          const bRank = featuredRank.has(b.folder) ? featuredRank.get(b.folder) : Infinity;
+          return (aRank - bRank) || a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+        }
         if (sortMode === 'za') return b.title.localeCompare(a.title, undefined, { numeric: true, sensitivity: 'base' });
         if (sortMode === 'recent') {
           const aIndex = recentlyPlayed.indexOf(a.folder);
@@ -1159,7 +1166,7 @@
       runGameSearch();
     });
     sortSelect.addEventListener('change', () => {
-      sortMode = sortSelect.value;
+      sortMode = sortSelect.value || 'featured';
       applySearch();
     });
     function syncRecentGamesPreference() {
